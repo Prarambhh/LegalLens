@@ -22,7 +22,7 @@ class DocumentService:
     def __init__(self):
         # Use Groq Llama 3.3 for analysis
         self.llm = ChatGroq(
-            model="llama-3.3-70b-versatile",
+            model=settings.case_model,
             api_key=settings.groq_api_key,
             temperature=0.2,
         )

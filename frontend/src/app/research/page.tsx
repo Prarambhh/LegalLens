@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef, useEffect } from "react";
 import { Send, User, BookOpen, Sparkles, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { CitationText } from "@/components/CitationText";
 
 type Citation = {
     index: number;
@@ -10,6 +11,7 @@ type Citation = {
     section_number: string;
     title: string;
     content_snippet: string;
+    source_url?: string;
 };
 
 type Message = {
@@ -106,17 +108,17 @@ export default function ResearchPage() {
         <div className="h-full flex flex-col relative max-w-5xl mx-auto overflow-hidden bg-white dark:bg-zinc-950">
 
             {/* Header - Sticky & Solid */}
-            <div className="flex-none px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl z-20 sticky top-0 flex items-center justify-between">
+            <div className="flex-none px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl z-20 sticky top-0 flex flex-wrap items-center gap-2 justify-between">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-orange-100 dark:bg-orange-500/10 rounded-lg text-orange-600 dark:text-orange-400">
                         <BookOpen className="w-5 h-5" />
                     </div>
                     <div>
                         <h2 className="text-xl font-bold font-heading tracking-tight text-zinc-900 dark:text-zinc-100">
-                            Legal Research
+                            {t.research.title}
                         </h2>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium tracking-wide uppercase">
-                            AI-Powered Case Analysis
+                            {t.research.subtitle}
                         </p>
                     </div>
                 </div>
@@ -124,7 +126,7 @@ export default function ResearchPage() {
                 {/* Regulatory Domain Filter */}
                 <div className="relative">
                     <select
-                        value={domainFilter}
+                        aria-label="Filter by law" value={domainFilter}
                         onChange={(e) => setDomainFilter(e.target.value)}
                         className="appearance-none bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 pr-10 text-sm font-medium focus:ring-2 focus:ring-orange-500/20 outline-none cursor-pointer hover:border-orange-500/50 transition-colors text-zinc-700 dark:text-zinc-300 shadow-sm"
                     >
@@ -275,9 +277,11 @@ export default function ResearchPage() {
                             <h4 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-4 text-base border-b border-zinc-100 dark:border-zinc-800 pb-2">
                                 {expandedCitation.title}
                             </h4>
-                            <div className="prose dark:prose-invert max-w-none text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap font-serif">
-                                {expandedCitation.content_snippet}
-                            </div>
+                            <CitationText key={expandedCitation.content_snippet} text={expandedCitation.content_snippet} />
+                            {expandedCitation.source_url && <a href={expandedCitation.source_url} target="_blank" rel="noreferrer"
+                                className="mt-5 inline-flex font-semibold text-orange-700 underline">
+                                Read the full provision in the published Act (PDF)
+                            </a>}
                         </div>
                     </div>
                 </div>
@@ -285,3 +289,4 @@ export default function ResearchPage() {
         </div>
     );
 }
+

@@ -7,7 +7,7 @@
         "welcomeSubtitle": "AI-powered legal assistant helping Indian lawyers and citizens navigate the transition from IPC/CrPC/IEA to BNS/BNSS/BSA."
     },
     "nav": {
-        "research": "Research",
+        "research": "AI Legal Help",
         "researchDesc": "AI-powered legal Q&A",
         "compareLaws": "Compare Laws",
         "compareLawsDesc": "IPC ↔ BNS transition",
@@ -21,7 +21,7 @@
         "lightMode": "Light Mode"
     },
     "home": {
-        "legalResearch": "Legal Research",
+        "legalResearch": "AI Legal Help",
         "legalResearchDesc": "Ask questions about Indian criminal law with AI-powered citations",
         "compareLaws": "Compare Laws",
         "compareLawsDesc": "See IPC ↔ BNS section mappings with highlighted changes",
@@ -32,7 +32,7 @@
         "lawNotice": "July 2024: India's new criminal laws (BNS, BNSS, BSA) are now in effect, replacing IPC, CrPC, and IEA."
     },
     "research": {
-        "title": "Legal Research",
+        "title": "AI Legal Help",
         "subtitle": "AI-powered Q&A with legal citations",
         "askQuestion": "Ask a Legal Question",
         "askQuestionDesc": "Get AI-powered answers about Indian criminal law with citations from BNS, BNSS, BSA (and old laws IPC, CrPC, IEA).",

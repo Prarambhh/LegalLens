@@ -87,7 +87,8 @@ async def health_check():
 
 
 # API Routers
-from app.api import documents, chat, compare, admin, auth
+from app.api import documents, chat, compare, admin, auth, case
+app.include_router(case.router, prefix="/api/case", tags=["Case workspace"])
 app.include_router(documents.router, prefix="/api/documents", tags=["Documents"])
 app.include_router(chat.router, prefix="/api/chat", tags=["Chat"])
 app.include_router(compare.router, prefix="/api/compare", tags=["Comparison"])

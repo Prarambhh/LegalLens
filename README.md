@@ -41,6 +41,19 @@ Because section numbers, statutory definitions, and procedural timelines shifted
 
 ## ✨ Key Features
 
+### Case workspace (`/case`)
+
+The four home cards open the same workspace. Start with any tool and switch tabs to reuse your situation and evidence.
+
+- **AI Legal Navigator** explains possible options and links them to matching statutory sections. If database search fails or returns nothing, the workspace labels its limited fallback and links to the NCRB [BNS](https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNS.html) and [BNSS](https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNSS.html) indexes.
+- **Evidence Analyzer** accepts PDF, DOCX, UTF-8 TXT, PNG, JPEG and WebP. RapidOCR runs on the backend for screenshots and scanned PDF pages. Review the extracted names, dates, amounts and opening excerpt, then edit the notes to include any other relevant facts.
+- **Smart Action Plans** share the navigator's assessment. Each checklist step covers a contact, documents and timing. Changing the situation, language or evidence notes requires a new assessment.
+- **Document Generator** creates a complaint, legal notice or letter from the situation and evidence notes. Edit, copy or download the draft as UTF-8 text.
+
+The workspace keeps case state in memory. Save your draft before refreshing or leaving. Upload up to five files one at a time, each up to 10 MB. PDFs can have up to 30 pages including 10 scanned pages. The API sends up to 25,000 extracted characters per file to Groq for fact extraction. Guidance and drafts use the situation, filenames and editable notes (up to 1,500 characters per file). Remove sensitive identifiers before uploading.
+
+### Research and document tools
+
 - **🔍 Multi-Stage Hybrid RAG Research (`/research`)**
   - Filterable across **All Acts**, **BNS**, **BNSS**, **BSA**, **IPC**, **CrPC**, and **IEA**.
   - Combines **pgvector cosine similarity**, **PostgreSQL keyword matching**, **domain-specific Legal Term Boosting** (28 core offences/procedures mapped across old and new codes), **case-law vector retrieval**, and **LLM listwise reranking**.
@@ -233,6 +246,9 @@ erDiagram
 | `GET` | `/api/chat/health` | Chat service liveness check |
 | `POST` | `/api/compare/analyze` | Bidirectional Old ↔ New statutory comparison (`query`) |
 | `POST` | `/api/documents/analyze` | Multipart PDF/DOCX/TXT parsing + JSON summary, risks, and exact-quote anomalies |
+| `POST` | `/api/case/evidence` | Multipart `file` returning text, detected facts, OCR and truncation flags |
+| `POST` | `/api/case/guidance` | Situation, response language and optional evidence notes returning an assessment, sources, options and checklist |
+| `POST` | `/api/case/draft` | Same input plus document kind, optional recipient and goal returning editable text |
 | `POST` | `/api/documents/chat` | Context-grounded Q&A over an uploaded document (`query`, `document_text`) |
 | `POST` | `/api/admin/kb/upload/act` | Ingest a single statute PDF/DOCX/TXT with TOC deduplication and vectorization |
 | `POST` | `/api/admin/kb/upload/acts/batch` | Batch ingest multiple statute PDFs mapped via JSON metadata |
@@ -306,6 +322,7 @@ Create `backend/.env` based on `backend/.env.example`:
 DATABASE_URL=postgresql+asyncpg://<user>:<password>@<host>:5432/postgres
 GOOGLE_API_KEY=your_google_api_key
 GROQ_API_KEY=your_groq_api_key
+CASE_MODEL=openai/gpt-oss-120b
 EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 EMBEDDING_DIMENSION=384
 DEBUG=true
@@ -334,6 +351,10 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.
+
+The case workspace uses `http://127.0.0.1:8000` by default. Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to override it. The backend's `CASE_MODEL` selects the Groq model for these four tools. It must support JSON output.
+
+Run `python -m unittest discover -s tests -v` from `backend` to test the workspace with local OCR and simulated AI and database responses.
 
 ---
 

@@ -1,135 +1,53 @@
 "use client";
 
-import { useLanguage } from "@/components/LanguageProvider";
-import { Scale, ArrowRight, Zap, Shield, Sparkles, Search, GitCompare, Layout } from "lucide-react";
 import Link from "next/link";
-import { useTheme } from "@/components/ThemeProvider";
+import { ArrowRight, ArrowUpRight, Scale } from "lucide-react";
+import { useToolDirectory } from "@/components/CaseTools";
 
 export default function Home() {
-  const { t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
-
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 md:p-12 space-y-16 relative overflow-hidden">
-
-      {/* Background Ambience */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-orange-500/10 dark:bg-orange-500/20 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-amber-500/10 dark:bg-amber-500/20 rounded-full blur-[100px]" />
-      </div>
-
-      {/* Hero Section */}
-      <section className="text-center space-y-8 max-w-5xl relative z-10">
-
-        {/* Logo/Header for Home Page only */}
-        <div className="absolute top-0 left-0 right-0 -mt-8 flex justify-between items-center w-full px-4 md:px-0">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-tr from-orange-500 to-amber-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-orange-500/20">
-              <Scale className="w-6 h-6" />
-            </div>
-            <span className="text-xl font-bold font-heading tracking-tight">LegalLens</span>
+  const [library, workspace, documents] = useToolDirectory();
+  return <div className="tool-home min-h-full">
+    <section className="landing-hero">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 py-14 sm:px-12 lg:grid-cols-[1.4fr_1fr] lg:py-20">
+        <div>
+          <h1 className="max-w-3xl font-serif text-[clamp(3.2rem,6.2vw,6.15rem)] leading-[1.02] tracking-[-.055em]">Indian law,<br/><em className="text-orange-700">in plain language.</em></h1>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-stone-700">Use LegalLens to understand a legal question, organize your evidence, or prepare a document.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link className="landing-primary" href="/research">Ask a legal question <ArrowRight size={17}/></Link>
+            <Link className="landing-secondary" href="/case">Explore your options</Link>
           </div>
-
-          <button onClick={toggleTheme} className="p-2 rounded-full hover:bg-muted transition-colors">
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
         </div>
-
-
-        <div className="inline-flex items-center gap-2 px-4 py-2 mt-20 rounded-full bg-white/50 dark:bg-white/10 border border-orange-500/20 backdrop-blur-md shadow-lg animate-float">
-          <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-          <span className="text-sm font-medium text-orange-600 dark:text-orange-400">
-            Now Live: BNS 2023 Support
-          </span>
+        <div aria-hidden="true" className="law-books hidden lg:flex">
+          {["BNS", "BNSS", "BSA"].map(code=><div key={code}><Scale size={26}/><span>{code}</span><i/></div>)}
         </div>
+      </div>
+    </section>
 
-        <h1 className="text-6xl md:text-8xl font-bold font-heading tracking-tighter text-foreground leading-[0.9]">
-          The Future of <br />
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 animate-gradient-x bg-[length:200%_auto]">Legal Intelligence.</span>
-        </h1>
-
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto font-light leading-relaxed">
-          {t.app.welcomeSubtitle}
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <Link href="/research" className="group relative px-8 py-4 bg-orange-600 text-white rounded-full font-bold text-lg hover:shadow-2xl hover:shadow-orange-500/40 transition-all active:scale-95">
-            <span className="relative z-10 flex items-center gap-2">
-              Start Researching <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </span>
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-amber-600 opacity-0 group-hover:opacity-100 transition-opacity blur-lg -z-10" />
-          </Link>
-          <Link href="/compare" className="px-8 py-4 bg-white/50 dark:bg-white/10 border border-border hover:border-orange-500/50 rounded-full font-semibold text-lg hover:bg-orange-500/5 transition-all backdrop-blur-sm">
-            Compare Laws
-          </Link>
+    <div className="mx-auto max-w-7xl px-6 py-12 sm:px-12">
+      <section aria-labelledby="library" className="grid gap-5 md:grid-cols-[.85fr_2fr] md:gap-12">
+        <div><h2 id="library" className="landing-title">Explore the law</h2>
+          <p className="mt-3 max-w-xs text-muted-foreground">Start with a question or look up a section you already know.</p></div>
+        <div className="grid gap-4">
+          {library.tools.map(({href,title,description,icon: Icon})=><Link key={href} href={href} className="directory-card !flex-col">
+            <Icon size={25} className="text-orange-700 dark:text-orange-300"/><h3 className="flex w-full items-center justify-between gap-2 font-heading text-xl font-semibold">{title}<ArrowUpRight size={17}/></h3>
+            <p className="text-muted-foreground">{description}</p></Link>)}
         </div>
       </section>
 
-      {/* Feature Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-7xl relative z-10">
-        {[
-          {
-            title: t.home.legalResearch,
-            desc: t.home.legalResearchDesc,
-            icon: Search,
-            href: "/research",
-            color: "text-orange-500",
-            bg: "bg-orange-500/10",
-            hover: "group-hover:text-orange-600"
-          },
-          {
-            title: t.home.compareLaws,
-            desc: t.home.compareLawsDesc,
-            icon: GitCompare,
-            href: "/compare",
-            color: "text-amber-500",
-            bg: "bg-amber-500/10",
-            hover: "group-hover:text-amber-600"
-          },
-          {
-            title: t.home.draftDocuments,
-            desc: t.home.draftDocumentsDesc,
-            icon: Sparkles,
-            href: "/drafting",
-            color: "text-red-500",
-            bg: "bg-red-500/10",
-            hover: "group-hover:text-red-600"
-          },
-          {
-            title: t.home.analyzeDocuments,
-            desc: t.home.analyzeDocumentsDesc,
-            icon: Shield,
-            href: "/documents",
-            color: "text-orange-400",
-            bg: "bg-orange-400/10",
-            hover: "group-hover:text-orange-500"
-          }
-        ].map((feature, i) => (
-          <Link
-            key={i}
-            href={feature.href}
-            className="modern-card modern-card-hover p-6 rounded-3xl group flex flex-col justify-between h-[280px] hover:border-orange-500/30"
-          >
-            <div className={`w-14 h-14 rounded-2xl ${feature.bg} flex items-center justify-center mb-6 transition-colors`}>
-              <feature.icon className={`w-7 h-7 ${feature.color}`} />
-            </div>
-
-            <div>
-              <h3 className={`text-xl font-bold font-heading mb-2 transition-colors ${feature.hover}`}>
-                {feature.title}
-              </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {feature.desc}
-              </p>
-            </div>
-
-            <div className={`mt-6 flex items-center text-sm font-semibold text-foreground/80 transition-colors ${feature.hover}`}>
-              Explore <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-        ))}
+      <section className="my-12 rounded-3xl border border-border bg-card px-6 py-8 sm:p-9">
+        <div className="flex flex-wrap items-center justify-between gap-5"><div><h2 className="landing-title">Work through your case</h2>
+          <p className="mt-2 text-muted-foreground">Start anywhere. Your situation and evidence carry across these four tools.</p></div>
+          <Link className="flex items-center gap-2 font-semibold underline underline-offset-4" href="/case">Open case workspace <ArrowRight size={16}/></Link></div>
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {workspace.tools.map(({href,title,description,icon: Icon})=><Link key={href} href={href} className="group border-t border-border pt-5">
+            <Icon size={23} className="text-orange-700 dark:text-orange-300"/><h3 className="my-2 font-heading text-lg font-semibold group-hover:underline">{title}</h3><p className="text-muted-foreground">{description}</p></Link>)}
+        </div>
       </section>
 
+      <section className="grid gap-5 md:grid-cols-[.85fr_2fr] md:gap-12">
+        <h2 className="landing-title">Prepare your documents</h2>
+        <div className="grid gap-5">{documents.tools.map(({href,title,description,icon: Icon})=><Link href={href} key={href} className="directory-card"><Icon size={21} className="shrink-0"/><div><h3 className="font-heading text-lg font-semibold">{title}</h3><p className="mt-2 text-muted-foreground">{description}</p></div></Link>)}</div>
+      </section>
     </div>
-  );
+  </div>;
 }

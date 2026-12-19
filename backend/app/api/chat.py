@@ -40,6 +40,7 @@ class CitationResponse(BaseModel):
     section_number: str
     title: Optional[str]
     content_snippet: str
+    source_url: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
@@ -90,7 +91,8 @@ async def chat(
                     act_name=c.act_name,
                     section_number=c.section_number,
                     title=c.title,
-                    content_snippet=c.content_snippet
+                    content_snippet=c.content_snippet,
+                    source_url=c.source_url
                 )
                 for c in result.citations
             ],

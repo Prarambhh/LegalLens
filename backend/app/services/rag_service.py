@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.services.search_service import SearchService, SearchResult
+from app.services.statute_sources import named_ipc_section, section_source
 
 settings = get_settings()
 
@@ -36,6 +37,7 @@ class Citation:
     section_number: str
     title: Optional[str]
     content_snippet: str
+    source_url: Optional[str] = None
     
     def to_dict(self) -> dict:
         return {
@@ -43,7 +45,8 @@ class Citation:
             "act_name": self.act_name,
             "section_number": self.section_number,
             "title": self.title,
-            "content_snippet": self.content_snippet[:500]
+            "content_snippet": self.content_snippet,
+            "source_url": self.source_url
         }
 
 
@@ -114,14 +117,14 @@ Respond with ONLY the category name. Nothing else."""
         
         # Initialize Groq LLM (High Performance)
         self.llm = ChatGroq(
-            model="llama-3.3-70b-versatile",
+            model=settings.case_model,
             api_key=settings.groq_api_key,
             temperature=0.1
         )
         
         # Lighter model for classification tasks
         self.classifier_llm = ChatGroq(
-            model="llama-3.3-70b-versatile",
+            model=settings.case_model,
             api_key=settings.groq_api_key,
             temperature=0
         )
@@ -172,14 +175,17 @@ Respond with ONLY the category name. Nothing else."""
                 break
                 
             # Truncate content if too long
-            content = result.content
+            record, url = section_source(result.act_short_name, result.section_number)
+            full_text = record.get("text", result.content)
+            title = record.get("title", result.title)
+            content = full_text
             if len(content) > MAX_SECTION_CHARS:
                 content = content[:MAX_SECTION_CHARS] + "... (truncated)"
             
             # Format section for context
             section_text = f"""
 [{i}] {result.act_name} - Section {result.section_number}
-Title: {result.title or 'N/A'}
+Title: {title or 'N/A'}
 Content: {content}
 """
             # Check if adding this section exceeds total limit
@@ -195,8 +201,9 @@ Content: {content}
                 index=i,
                 act_name=result.act_name,
                 section_number=result.section_number,
-                title=result.title,
-                content_snippet=result.content  # Keep full content for citation metadata if needed
+                title=title,
+                content_snippet=full_text,
+                source_url=url
             ))
         
         return "\n---\n".join(context_parts), citations
@@ -296,9 +303,8 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
             scores = json.loads(json_str)
             
             # Sort by score
-            results.sort(key=lambda x: scores.get(str(results.index(x)), 0), reverse=True)
-            
-            return results[:top_k]
+            ranked = sorted(enumerate(results), key=lambda item: float(scores.get(str(item[0]), 0)), reverse=True)
+            return [result for _, result in ranked[:top_k]]
             
         except Exception as e:
             print(f"Reranking failed: {e}")
@@ -313,6 +319,15 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         """
         Main RAG pipeline entry point.
         """
+        number = named_ipc_section(query, act_filter)
+        record, url = section_source("IPC", number) if number else ({}, None)
+        if record.get("text"):
+            title, content = record["title"], record["text"]
+            context = f"[1] Indian Penal Code, section {number}. {title}\n{content}"
+            answer = await self.generate_answer(query, context, QueryIntent.RESEARCH)
+            return RAGResponse(answer, [Citation(1, "Indian Penal Code", number, title, content, url)],
+                               QueryIntent.RESEARCH, True)
+
         # Step 1: Input Guardrails
         is_relevant = await self.check_relevance(query)
         
@@ -328,7 +343,7 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         intent = await self.classify_intent(query)
         
         # Step 3: Hybrid Search (Match more candidates for reranking)
-        fetch_k = 40 
+        fetch_k = max(12, top_k * 2)
         try:
             results = await self.search_service.hybrid_search(
                 query=query,
@@ -358,10 +373,10 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         # Step 3c: Re-ranking
         # Rerank to get best 15 results for context
         try:
-            reranked_results = await self.rerank_results(query, results, top_k=15)
+            reranked_results = await self.rerank_results(query, results, top_k=top_k)
         except Exception as e:
             print(f"Reranking failed, using original order: {e}")
-            reranked_results = results[:15]
+            reranked_results = results[:top_k]
         
         # Step 4: Format context and generate answer
         context, citations = self._format_context(reranked_results)

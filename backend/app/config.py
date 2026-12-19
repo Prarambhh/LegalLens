@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # AI/LLM
     google_api_key: str
     groq_api_key: Optional[str] = None
+    case_model: str = "openai/gpt-oss-120b"
     huggingface_token: Optional[str] = None
     
     # Embedding Configuration

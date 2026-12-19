@@ -1,6 +1,5 @@
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
 import { Sidebar } from "@/components/Sidebar";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
@@ -21,10 +20,10 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <body className="font-sans antialiased selection:bg-primary/30 selection:text-primary">
         <LanguageProvider>
-          <ThemeProvider>
-            <div className="flex h-screen overflow-hidden bg-background">
+
+            <div className="flex h-dvh flex-col lg:flex-row overflow-hidden bg-background">
               <Sidebar />
-              <main className="flex-1 overflow-auto relative">
+              <main className="min-h-0 min-w-0 flex-1 overflow-auto relative">
                 {/* Global Background Effect */}
                 {/* Global Background Effect - Optimized for Professional Look */}
                 <div className="fixed inset-0 z-[-1] pointer-events-none">
@@ -38,7 +37,7 @@ export default function RootLayout({
                 {children}
               </main>
             </div>
-          </ThemeProvider>
+
         </LanguageProvider>
       </body>
     </html>

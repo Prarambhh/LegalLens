@@ -180,11 +180,11 @@ export default function DocumentsPage() {
     };
 
     return (
-        <div className="h-full flex flex-col p-6 gap-6 bg-[#F8FAFC] dark:bg-[#0B1120]">
+        <div className="h-full flex flex-col p-6 gap-6 bg-[#fffaf6] dark:bg-[#0B1120]">
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FileText className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                    <FileText className="w-6 h-6 text-orange-600 dark:text-orange-400" />
                     {t.documents.title}
                 </h1>
                 <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">
@@ -201,7 +201,7 @@ export default function DocumentsPage() {
                         <div className="flex-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-500">
                             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                                 <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                                    <File className="w-4 h-4 text-purple-500" />
+                                    <File className="w-4 h-4 text-orange-500" />
                                     Document Viewer
                                 </h3>
                                 <div className="flex items-center gap-2">
@@ -227,8 +227,8 @@ export default function DocumentsPage() {
                         // Upload Zone (Original)
                         <div
                             className={`flex-1 relative rounded-2xl border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center p-8 text-center bg-white dark:bg-slate-900 shadow-sm ${dragActive
-                                ? "border-blue-500 bg-blue-50/50 dark:bg-blue-900/10 scale-[0.99]"
-                                : "border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500"
+                                ? "border-orange-500 bg-orange-50/50 dark:bg-orange-900/10 scale-[0.99]"
+                                : "border-slate-200 dark:border-slate-700 hover:border-orange-400 dark:hover:border-orange-500"
                                 }`}
                             onDragEnter={handleDrag}
                             onDragLeave={handleDrag}
@@ -237,8 +237,8 @@ export default function DocumentsPage() {
                         >
                             {uploadState === "idle" && (
                                 <div className="space-y-4 max-w-md mx-auto pointer-events-none">
-                                    <div className="w-20 h-20 mx-auto bg-purple-100 dark:bg-purple-900/30 rounded-2xl flex items-center justify-center">
-                                        <Upload className="w-10 h-10 text-purple-600 dark:text-purple-400" />
+                                    <div className="w-20 h-20 mx-auto bg-orange-100 dark:bg-orange-900/30 rounded-2xl flex items-center justify-center">
+                                        <Upload className="w-10 h-10 text-orange-600 dark:text-orange-400" />
                                     </div>
                                     <div>
                                         <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -248,7 +248,7 @@ export default function DocumentsPage() {
                                             {t.documents.supportedFormats}
                                         </p>
                                     </div>
-                                    <button className="pointer-events-auto px-6 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-medium hover:opacity-90 transition-opacity shadow-lg shadow-purple-500/20">
+                                    <button className="pointer-events-auto px-6 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-medium hover:opacity-90 transition-opacity shadow-lg shadow-orange-500/20">
                                         {t.documents.chooseFiles}
                                     </button>
                                 </div>
@@ -256,14 +256,14 @@ export default function DocumentsPage() {
 
                             {uploadState === "uploading" && (
                                 <div className="space-y-4 animate-fade-in">
-                                    <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto" />
+                                    <Loader2 className="w-12 h-12 text-orange-500 animate-spin mx-auto" />
                                     <p className="font-medium text-slate-700 dark:text-slate-300">{t.documents.uploading}</p>
                                 </div>
                             )}
 
                             {uploadState === "analyzing" && (
                                 <div className="space-y-4 animate-fade-in">
-                                    <Sparkles className="w-12 h-12 text-purple-500 animate-pulse mx-auto" />
+                                    <Sparkles className="w-12 h-12 text-orange-500 animate-pulse mx-auto" />
                                     <div className="space-y-1">
                                         <p className="font-medium text-slate-700 dark:text-slate-300">{t.documents.analyzing}</p>
                                         <p className="text-xs text-slate-500">Scanning for legal anomalies...</p>
@@ -338,8 +338,8 @@ export default function DocumentsPage() {
                                                 <p className="text-xs text-slate-500 mt-1">{analyzedDoc.date}</p>
                                             </div>
 
-                                            <div className="p-4 bg-purple-50/50 dark:bg-purple-900/10">
-                                                <span className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider block mb-2">Summary</span>
+                                            <div className="p-4 bg-orange-50/50 dark:bg-orange-900/10">
+                                                <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider block mb-2">Summary</span>
                                                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                                                     {analyzedDoc.summary}
                                                 </p>
@@ -412,7 +412,7 @@ export default function DocumentsPage() {
                                         <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
                                             <div className="flex gap-2">
                                                 <input
-                                                    className="flex-1 bg-slate-100 dark:bg-slate-800 border-none rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-purple-500/20 outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
+                                                    className="flex-1 bg-slate-100 dark:bg-slate-800 border-none rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-orange-500/20 outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
                                                     placeholder="Ask relevant questions..."
                                                     value={chatInput}
                                                     onChange={(e) => setChatInput(e.target.value)}
