@@ -16,8 +16,25 @@ from app.config import get_settings
 
 settings = get_settings()
 
+LANGUAGE_NAMES = {
+    "en": "English",
+    "hi": "Hindi (हिंदी)",
+    "mr": "Marathi (मराठी)",
+    "ta": "Tamil (தமிழ்)",
+    "te": "Telugu (తెలుగు)",
+    "bn": "Bengali (বাংলা)",
+    "gu": "Gujarati (ગુજરાતી)",
+}
+
+
 class DocumentService:
     """Service for parsing and analyzing legal documents."""
+
+    def language_instruction(self, language: str = "en") -> str:
+        lang_name = LANGUAGE_NAMES.get(language, "English")
+        if language == "en":
+            return "Respond in English."
+        return f"Respond in {lang_name} using its native script."
 
     def __init__(self):
         # Use Groq Llama 3.3 for analysis
@@ -30,6 +47,9 @@ class DocumentService:
         self.ANALYSIS_PROMPT = """You are an expert Legal AI Assistant. Analyze the following legal document text and provide a structured analysis in JSON format.
         
         Crucially, you must identify "anomalies" or suspicious clauses that might be risky, unfair, or legally unsound. For each anomaly, you MUST provide the EXACT quote from the text so it can be highlighted.
+
+        {language_instruction}
+        IMPORTANT: Even when responding in a non-English language, keep each "anomalies[].quote" as an EXACT verbatim substring from the original Document Text below (do NOT translate "quote") so exact substring highlighting works, and keep "risk_level" / "severity" values as "Low", "Medium", or "High".
 
         Document Text:
         {text}
@@ -92,7 +112,7 @@ class DocumentService:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error parsing document: {str(e)}")
             
-    async def analyze_document(self, text: str) -> Dict[str, Any]:
+    async def analyze_document(self, text: str, language: str = "en") -> Dict[str, Any]:
         """Analyze legal document text using LLM."""
         prompt = ChatPromptTemplate.from_template(self.ANALYSIS_PROMPT)
         chain = prompt | self.llm | JsonOutputParser()
@@ -101,7 +121,10 @@ class DocumentService:
             # Truncate text context limit
             truncated_text = text[:25000]
             
-            result = await chain.ainvoke({"text": truncated_text})
+            result = await chain.ainvoke({
+                "text": truncated_text,
+                "language_instruction": self.language_instruction(language),
+            })
             return result
             
         except Exception as e:

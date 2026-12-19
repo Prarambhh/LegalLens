@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ document_service = DocumentService()
 class DocumentChatRequest(BaseModel):
     query: str
     document_text: str
+    language: str = "en"
 
 class CaseLawCitation(BaseModel):
     title: str
@@ -29,9 +30,12 @@ class DocumentChatResponse(BaseModel):
 # --- Endpoints ---
 
 @router.post("/analyze")
-async def analyze_document(file: UploadFile = File(...)) -> Dict[str, Any]:
+async def analyze_document(
+    file: UploadFile = File(...),
+    language: str = Form("en"),
+) -> Dict[str, Any]:
     """
-    Analyze a legal document (PDF, DOCX, TXT) using Gemini.
+    Analyze a legal document (PDF, DOCX, TXT) using LLM.
     Returns structured analysis including summary, risks, key clauses, etc.
     """
     try:
@@ -39,7 +43,7 @@ async def analyze_document(file: UploadFile = File(...)) -> Dict[str, Any]:
         text = await document_service.parse_document(file)
         
         # 2. Analyze
-        analysis = await document_service.analyze_document(text)
+        analysis = await document_service.analyze_document(text, language=language)
         
         # 3. Enhance response with full text (for frontend highlighting)
         analysis["full_text"] = text
@@ -62,7 +66,9 @@ async def chat_with_document(
     """
     try:
         # 2. Generate Answer using LLM
+        lang_instruction = document_service.language_instruction(request.language)
         prompt_template = """You are an expert Legal AI Assistant. Answer the user's question based ONLY on the provided Document Text.
+        {lang_instruction}
 
         uploaded_document_text:
         {doc_text}
@@ -79,6 +85,7 @@ async def chat_with_document(
         chain = prompt | llm | StrOutputParser()
         
         answer = await chain.ainvoke({
+            "lang_instruction": lang_instruction,
             "doc_text": request.document_text[:50000], # Context limit safety
             "query": request.query
         })

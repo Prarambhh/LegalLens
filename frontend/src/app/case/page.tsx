@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, LoaderCircle, Paperclip, RotateCcw } from "lucide-react";
-import { caseTools, type Tool } from "@/components/CaseTools";
+import { useCaseTools, type Tool } from "@/components/CaseTools";
 import { languageNames, useLanguage, type Language } from "@/components/LanguageProvider";
 import { apiClient, type Guidance, type DraftDetails, type Situation } from "@/lib/api";
 import EvidencePanel, { makeExhibit, type Exhibit } from "./EvidencePanel";
@@ -14,13 +14,14 @@ const initialDetails: DraftDetails = { kind: "Complaint", recipient: "", goal: "
 
 function Workspace() {
   const params = useSearchParams();
+  const caseTools = useCaseTools();
   const active = caseTools.find(item => item.id === params.get("tool")) ?? caseTools[0];
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const [situation, setSituation] = useState("");
   const [files, setFiles] = useState<Exhibit[]>([]);
   const [assessment, setAssessment] = useState<{ input: string; result: Guidance } | null>(null);
   const [completed, setCompleted] = useState<number[]>([]);
-  const [details, setDetails] = useState(initialDetails);
+  const [details, setDetails] = useState<DraftDetails>(initialDetails);
   const [draft, setDraft] = useState<SavedDraft | null>(null);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
@@ -46,7 +47,7 @@ function Workspace() {
   }
 
   function reset() {
-    if (!window.confirm("Clear your situation, evidence, action plan and draft?")) return;
+    if (!window.confirm(t.case.clearConfirm)) return;
     setSituation("");
     setFiles([]);
     setAssessment(null);
@@ -63,23 +64,23 @@ function Workspace() {
       await task();
     } catch (err) {
       setError(err instanceof Error && !(err instanceof TypeError)
-        ? err.message : "Cannot reach LegalLens. Check the API connection and try again.");
+        ? err.message : t.case.reachError);
     } finally {
       setPending("");
     }
   }
 
   function upload(file: File) {
-    if (file.size > 10 * 1024 * 1024) return setError("Choose a file up to 10 MB.");
-    if (file.name.length > 255) return setError("Shorten the filename to 255 characters or fewer.");
-    run("Reading evidence and extracting facts…", async () => {
+    if (file.size > 10 * 1024 * 1024) return setError(t.case.fileTooLarge);
+    if (file.name.length > 255) return setError(t.case.filenameTooLong);
+    run(t.case.pendingEvidence, async () => {
       const result = await apiClient.analyzeEvidence(file);
-      setFiles([makeExhibit(file.name, result), ...files]);
+      setFiles([makeExhibit(file.name, result, { names: t.case.names, dates: t.case.dates, amounts: t.case.amounts }), ...files]);
     });
   }
 
   function generateGuidance() {
-    run("Checking the law library and preparing your options and plan…", async () => {
+    run(t.case.pendingGuidance, async () => {
       const result = await apiClient.guidance(input);
       setAssessment({ input: inputKey, result });
       setCompleted([]);
@@ -87,7 +88,7 @@ function Workspace() {
   }
 
   function generateDraft() {
-    run("Writing your draft…", async () => {
+    run(t.case.pendingDraft, async () => {
       const { text } = await apiClient.draft(draftInput);
       setDraft({ input: draftKey, text, kind: details.kind });
     });
@@ -97,13 +98,13 @@ function Workspace() {
     <div className="case-background case-workspace min-h-full px-4 py-5 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="flex justify-end">
-          <button className="case-link" disabled={busy} onClick={reset}><RotateCcw size={15} />Clear case</button>
+          <button className="case-link" disabled={busy} onClick={reset}><RotateCcw size={15} />{t.case.clearCase}</button>
         </div>
         <div className="mb-7 mt-2">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Case workspace</h1>
-          <p className="case-muted mt-2">Your details stay with you across these four tools. Leaving or refreshing the workspace clears them.</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.case.workspaceTitle}</h1>
+          <p className="case-muted mt-2">{t.case.workspaceSubtitle}</p>
         </div>
-        <nav id="case-tools" aria-label="Case tools" className="mb-6 grid scroll-mt-4 grid-cols-2 gap-2 rounded-3xl bg-white/80 p-2 shadow-sm lg:grid-cols-4 dark:bg-slate-900">
+        <nav id="case-tools" aria-label={t.case.caseToolsLabel} className="mb-6 grid scroll-mt-4 grid-cols-2 gap-2 rounded-3xl bg-white/80 p-2 shadow-sm lg:grid-cols-4 dark:bg-slate-900">
           {caseTools.map(({ id, title, icon: Icon }) => (
             <button key={id} disabled={busy} onClick={() => switchTool(id)}
               aria-current={id === active.id ? "page" : undefined}
@@ -114,28 +115,28 @@ function Workspace() {
         </nav>
         <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
           <aside className={`case-panel space-y-5 ${active.id === "evidence" ? "max-lg:order-last" : ""}`}>
-            <h2><label htmlFor="situation">Your situation</label></h2>
+            <h2><label htmlFor="situation">{t.case.situationLabel}</label></h2>
             <textarea id="situation" rows={6} maxLength={3000} disabled={busy}
-              placeholder="What happened? Include when, where in India, who was involved and what you want to resolve."
+              placeholder={t.case.situationPlaceholder}
               value={situation} onChange={event => setSituation(event.target.value)} />
             <div className="case-muted -mt-3 flex justify-between gap-2">
-              <span>{!ready && "Enter at least 10 characters"}</span><span>{situation.length}/3000</span>
+              <span>{!ready && t.case.minChars}</span><span>{situation.length}/3000</span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="language" className="text-sm font-medium">Response language</label>
+              <label htmlFor="language" className="text-sm font-medium">{t.case.responseLanguage}</label>
               <select id="language" disabled={busy} value={language} onChange={event => setLanguage(event.target.value as Language)}>
                 {Object.entries(languageNames).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
               </select>
             </div>
             <div className="border-t border-border pt-4">
               <button className="case-link" disabled={busy} onClick={() => switchTool("evidence")}>
-                <Paperclip size={17} /> {files.length ? `Review evidence (${input.evidence.length} included)` : "Add evidence (optional)"}
+                <Paperclip size={17} /> {files.length ? `${t.case.reviewEvidence} (${input.evidence.length} ${t.case.included})` : t.case.addEvidence}
               </button>
               {files.map((file, i) => (
-                <p key={i} className="case-muted mt-1">{file.filename}{!file.notes.trim() && " (excluded)"}</p>
+                <p key={i} className="case-muted mt-1">{file.filename}{!file.notes.trim() && ` ${t.case.excludedSuffix}`}</p>
               ))}
             </div>
-            <p className="case-muted">LegalLens sends your inputs to Groq for AI processing. Omit private identifiers and account numbers.</p>
+            <p className="case-muted">{t.case.privacyNotice}</p>
           </aside>
 
           <section id="current-tool" className="case-panel scroll-mt-4 space-y-5" aria-busy={busy}>
@@ -151,7 +152,7 @@ function Workspace() {
               <>
                 <EvidencePanel files={files} onChange={setFiles} onUpload={upload} busy={busy} />
                 {files.length > 0 && <button className="case-button" disabled={busy} onClick={() => switchTool("navigator")}>
-                  Continue to navigator <ArrowRight size={17} />
+                  {t.case.continueToNavigator} <ArrowRight size={17} />
                 </button>}
               </>
             ) : active.id === "generator" ? (
@@ -167,13 +168,17 @@ function Workspace() {
             )}
           </section>
         </div>
-        <p className="case-muted py-8 text-center">AI-generated legal information can contain mistakes. Confirm laws, filing requirements and deadlines with a qualified advocate.</p>
+        <p className="case-muted py-8 text-center">{t.case.disclaimer}</p>
       </div>
     </div>
   );
 }
 
-export default function CasePage() {
-  return <Suspense fallback={<p className="p-8">Loading case workspace…</p>}><Workspace /></Suspense>;
+function CaseFallback() {
+  const { t } = useLanguage();
+  return <p className="p-8">{t.case.loadingWorkspace}</p>;
 }
 
+export default function CasePage() {
+  return <Suspense fallback={<CaseFallback />}><Workspace /></Suspense>;
+}

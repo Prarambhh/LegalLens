@@ -3,13 +3,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import en from "@/i18n/en.json";
 import hi from "@/i18n/hi.json";
-import ta from "@/i18n/ta.json";
-import te from "@/i18n/te.json";
-import bn from "@/i18n/bn.json";
 import mr from "@/i18n/mr.json";
-import gu from "@/i18n/gu.json";
+import ta from "@/i18n/ta.json";
 
-export type Language = "en" | "hi" | "ta" | "te" | "bn" | "mr" | "gu";
+export type Language = "en" | "hi" | "mr" | "ta";
 
 type TranslationsType = typeof en;
 
@@ -22,21 +19,15 @@ interface LanguageContextType {
 const translations: Record<Language, TranslationsType> = {
     en,
     hi,
-    ta,
-    te,
-    bn,
     mr,
-    gu,
+    ta,
 };
 
 const languageNames: Record<Language, string> = {
     en: "English",
-    hi: "हिंदी",
-    ta: "தமிழ்",
-    te: "తెలుగు",
-    bn: "বাংলা",
-    mr: "मराठी",
-    gu: "ગુજરાતી",
+    hi: "हिंदी (Hindi)",
+    mr: "मराठी (Marathi)",
+    ta: "தமிழ் (Tamil)",
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -45,17 +36,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const [language, setLanguageState] = useState<Language>("en");
 
     useEffect(() => {
-        // Check localStorage for saved language preference
         const stored = localStorage.getItem("language") as Language | null;
         if (stored && translations[stored]) {
             setLanguageState(stored);
+            document.documentElement.lang = stored;
         }
     }, []);
 
     const setLanguage = (lang: Language) => {
         setLanguageState(lang);
         localStorage.setItem("language", lang);
-        // Update HTML lang attribute
         document.documentElement.lang = lang;
     };
 
@@ -64,7 +54,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
             value={{
                 language,
                 setLanguage,
-                t: translations[language]
+                t: translations[language],
             }}
         >
             {children}
@@ -75,10 +65,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useLanguage(): LanguageContextType {
     const context = useContext(LanguageContext);
     if (!context) {
-        // Return defaults if outside provider
         return {
             language: "en",
-            setLanguage: () => { },
+            setLanguage: () => {},
             t: en,
         };
     }

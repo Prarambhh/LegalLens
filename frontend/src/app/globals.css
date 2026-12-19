@@ -260,7 +260,7 @@ html.dark .case-background {
 .tool-home {
   background: radial-gradient(ellipse at top right, #f5ebd959, transparent 50%), #fff;
 }
-.dark .tool-home { background: radial-gradient(ellipse at top right, #25251d, transparent 55%), #111311; }
+.dark .tool-home { background: #171311; }
 .directory-nav a { @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground; }
 .directory-nav a[aria-current="page"] { @apply bg-orange-50 text-orange-800 dark:bg-orange-950/70 dark:text-orange-200; }
 .directory-nav h2 { @apply mb-1 px-3 text-xs font-semibold text-muted-foreground; }
@@ -278,12 +278,15 @@ html.dark .case-background {
 .document-symbol { @apply bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200; }
 
 div:has(> .landing-nav) { flex-direction: column; }
-.landing-hero { background: linear-gradient(110deg,#fff 30%,#fff1e7); color: #332218; }
+.landing-hero { background: linear-gradient(110deg, #fff 30%, #ffedd5); color: #29201b; }
+.dark .landing-hero { background: linear-gradient(110deg, #1c1917 30%, #38251a); color: #fff7ed; }
 .landing-primary, .landing-secondary { @apply inline-flex items-center gap-3 rounded-lg px-5 py-3 font-semibold transition-colors; }
 .landing-primary { background:#c2410c; color:white; }
 .landing-primary:hover { background:#9a3412; }
-.landing-secondary { border:1px solid #dfba9e; }
-.landing-secondary:hover { background:#ffffff13; }
+.landing-secondary { border:1px solid #dfba9e; color:#7c2d12; background:#fff; }
+.landing-secondary:hover { background:#ffedd5; }
+.dark .landing-secondary { border-color:#a8754f; color:#ffedd5; background:#29201b; }
+.dark .landing-secondary:hover { background:#513321; }
 .landing-title { @apply font-serif text-3xl tracking-tight; }
 .law-books { align-items:flex-end; justify-content:center; height:245px; border-bottom:3px solid #bfae82; transform:rotate(-4deg); }
 .law-books div { position:relative; width:24%; height:95%; border:1px solid #ffffff45; border-radius:6px 7px 3px 3px; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; background:linear-gradient(90deg,#ffffff21,transparent 9%,#ffffff0c 89%,#0003),#c2410c; color:#ffe4bd; box-shadow:4px 2px 9px #783b1155; }
@@ -291,3 +294,5 @@ div:has(> .landing-nav) { flex-direction: column; }
 .law-books div:nth-child(3) { height:85%; background-color:#9a3412; transform:rotate(8deg); transform-origin:bottom left; }
 .law-books span { font:600 1.65rem Georgia,serif; letter-spacing:.06em; }
 .law-books i { width:72%; height:7px; border-block:1px solid currentColor; }
+.tool-home .directory-card { background:#fff; color:#29201b; }
+.dark .tool-home .directory-card { background:#241e1a; color:#fff7ed; }

@@ -1,6 +1,7 @@
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -20,7 +21,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <body className="font-sans antialiased selection:bg-primary/30 selection:text-primary">
         <LanguageProvider>
-
+          <ThemeProvider>
             <div className="flex h-dvh flex-col lg:flex-row overflow-hidden bg-background">
               <Sidebar />
               <main className="min-h-0 min-w-0 flex-1 overflow-auto relative">
@@ -38,6 +39,7 @@ export default function RootLayout({
               </main>
             </div>
 
+          </ThemeProvider>
         </LanguageProvider>
       </body>
     </html>

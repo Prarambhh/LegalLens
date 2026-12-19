@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useRef, useEffect } from "react";
 import { Send, User, BookOpen, Sparkles, RefreshCw } from "lucide-react";
@@ -21,15 +21,12 @@ type Message = {
     isLoading?: boolean;
 };
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
 export default function ResearchPage() {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [query, setQuery] = useState("");
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            role: "assistant",
-            content: "Hello! I'm your AI Legal Assistant. Ask me anything about the Indian Justice Code (BNS), BNSS, or BSA."
-        }
-    ]);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -45,17 +42,24 @@ export default function ResearchPage() {
         scrollToBottom();
     }, [messages]);
 
+    const visibleMessages: Message[] = messages.length > 0
+        ? messages
+        : [{ role: "assistant", content: t.research.initialGreeting }];
+
     const handleSend = async () => {
         if (!query.trim() || isLoading) return;
 
         const userMsg: Message = { role: "user", content: query };
-        setMessages(prev => [...prev, userMsg]);
+        setMessages(prev => {
+            const base = prev.length > 0 ? prev : [{ role: "assistant" as const, content: t.research.initialGreeting }];
+            return [...base, userMsg];
+        });
         setQuery("");
         setIsLoading(true);
 
         const aiPlaceholder: Message = {
             role: "assistant",
-            content: "Thinking...",
+            content: t.research.thinking,
             isLoading: true
         };
         setMessages(prev => [...prev, aiPlaceholder]);
@@ -63,13 +67,14 @@ export default function ResearchPage() {
         try {
             const apiFilter = domainFilter === "all" ? null : domainFilter.toUpperCase();
 
-            const response = await fetch("http://127.0.0.1:8000/api/chat/", {
+            const response = await fetch(`${API_BASE_URL}/api/chat/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     message: userMsg.content,
                     act_filter: apiFilter,
-                    top_k: 5
+                    top_k: 5,
+                    language
                 })
             });
 
@@ -95,7 +100,7 @@ export default function ResearchPage() {
                 newMsgs.pop();
                 newMsgs.push({
                     role: "assistant",
-                    content: "I apologize, but I encountered an error providing an answer. Please check the backend connection."
+                    content: t.research.errorMessage
                 });
                 return newMsgs;
             });
@@ -126,17 +131,17 @@ export default function ResearchPage() {
                 {/* Regulatory Domain Filter */}
                 <div className="relative">
                     <select
-                        aria-label="Filter by law" value={domainFilter}
+                        aria-label={t.research.filterLabel} value={domainFilter}
                         onChange={(e) => setDomainFilter(e.target.value)}
                         className="appearance-none bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2 pr-10 text-sm font-medium focus:ring-2 focus:ring-orange-500/20 outline-none cursor-pointer hover:border-orange-500/50 transition-colors text-zinc-700 dark:text-zinc-300 shadow-sm"
                     >
-                        <option value="all">All Acts</option>
-                        <option value="bns">BNS (Penal Code)</option>
-                        <option value="bnss">BNSS (Procedure)</option>
-                        <option value="bsa">BSA (Evidence)</option>
-                        <option value="ipc">IPC (Legacy)</option>
-                        <option value="crpc">CrPC (Legacy)</option>
-                        <option value="iea">IEA (Legacy)</option>
+                        <option value="all">{t.research.allActs}</option>
+                        <option value="bns">{t.research.actBns}</option>
+                        <option value="bnss">{t.research.actBnss}</option>
+                        <option value="bsa">{t.research.actBsa}</option>
+                        <option value="ipc">{t.research.actIpc}</option>
+                        <option value="crpc">{t.research.actCrpc}</option>
+                        <option value="iea">{t.research.actIea}</option>
                     </select>
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -151,7 +156,7 @@ export default function ResearchPage() {
                     <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-orange-100 dark:bg-orange-900/10 rounded-full blur-[100px]" />
                 </div>
 
-                {messages.map((msg, idx) => (
+                {visibleMessages.map((msg, idx) => (
                     <div
                         key={idx}
                         className={`flex gap-4 relative z-10 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
@@ -210,7 +215,7 @@ export default function ResearchPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate w-full">
-                                                    {citation.title || "Section Details"}
+                                                    {citation.title || t.research.sectionDetails}
                                                 </p>
                                             </div>
                                         </button>
@@ -264,12 +269,12 @@ export default function ResearchPage() {
                                         {expandedCitation.act_name}
                                     </h3>
                                     <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                                        Section {expandedCitation.section_number}
+                                        {t.research.sectionLabel} {expandedCitation.section_number}
                                     </p>
                                 </div>
                             </div>
                             <button onClick={() => setExpandedCitation(null)} className="p-2 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-full transition-colors text-zinc-500">
-                                <span className="sr-only">Close</span>
+                                <span className="sr-only">{t.research.close}</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
                             </button>
                         </div>
@@ -280,7 +285,7 @@ export default function ResearchPage() {
                             <CitationText key={expandedCitation.content_snippet} text={expandedCitation.content_snippet} />
                             {expandedCitation.source_url && <a href={expandedCitation.source_url} target="_blank" rel="noreferrer"
                                 className="mt-5 inline-flex font-semibold text-orange-700 underline">
-                                Read the full provision in the published Act (PDF)
+                                {t.research.readFullPdf}
                             </a>}
                         </div>
                     </div>

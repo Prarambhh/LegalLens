@@ -20,7 +20,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setMounted(true);
         // Check localStorage or system preference
         const stored = localStorage.getItem("theme") as Theme | null;
-        if (stored) {
+        if (stored === "light" || stored === "dark") {
             setThemeState(stored);
         } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
             setThemeState("dark");

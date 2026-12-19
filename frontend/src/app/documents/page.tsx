@@ -16,8 +16,10 @@ interface AnalyzedDoc {
     date: string;
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
 export default function DocumentsPage() {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [dragActive, setDragActive] = useState(false);
     const [uploadState, setUploadState] = useState<UploadState>("idle");
     const [analyzedDoc, setAnalyzedDoc] = useState<AnalyzedDoc | null>(null);
@@ -25,10 +27,12 @@ export default function DocumentsPage() {
     const [anomalies, setAnomalies] = useState<any[]>([]);
     const [activeTab, setActiveTab] = useState<"analysis" | "chat">("analysis");
     const [chatInput, setChatInput] = useState("");
-    const [chatMessages, setChatMessages] = useState<any[]>([
-        { role: "assistant", content: "I've analyzed your document. You can ask me questions about specific clauses or legal implications." }
-    ]);
+    const [chatMessages, setChatMessages] = useState<any[]>([]);
     const [isChatLoading, setIsChatLoading] = useState(false);
+
+    const visibleChatMessages = chatMessages.length > 0
+        ? chatMessages
+        : [{ role: "assistant", content: t.documents.initialChatGreeting }];
 
     const handleDrag = (e: React.DragEvent) => {
         e.preventDefault();
@@ -56,8 +60,9 @@ export default function DocumentsPage() {
         try {
             const formData = new FormData();
             formData.append("file", file);
+            formData.append("language", language);
 
-            const res = await fetch("http://127.0.0.1:8000/api/documents/analyze", {
+            const res = await fetch(`${API_BASE_URL}/api/documents/analyze`, {
                 method: "POST",
                 body: formData
             });
@@ -91,17 +96,21 @@ export default function DocumentsPage() {
         if (!chatInput.trim() || isChatLoading) return;
 
         const userMsg = { role: "user", content: chatInput };
-        setChatMessages(prev => [...prev, userMsg]);
+        setChatMessages(prev => {
+            const base = prev.length > 0 ? prev : [{ role: "assistant", content: t.documents.initialChatGreeting }];
+            return [...base, userMsg];
+        });
         setChatInput("");
         setIsChatLoading(true);
 
         try {
-            const res = await fetch("http://127.0.0.1:8000/api/documents/chat", {
+            const res = await fetch(`${API_BASE_URL}/api/documents/chat`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     query: userMsg.content,
-                    document_text: fullText
+                    document_text: fullText,
+                    language
                 })
             });
 
@@ -117,7 +126,7 @@ export default function DocumentsPage() {
 
         } catch (error) {
             console.error(error);
-            setChatMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error searching for answers." }]);
+            setChatMessages(prev => [...prev, { role: "assistant", content: t.documents.chatError }]);
         } finally {
             setIsChatLoading(false);
         }
@@ -161,11 +170,11 @@ export default function DocumentsPage() {
                             {/* Tooltip */}
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-zinc-900 text-white text-xs rounded-xl shadow-xl opacity-0 group-hover/highlight:opacity-100 transition-opacity pointer-events-none z-50 border border-zinc-700">
                                 <div className="font-bold text-rose-400 mb-1 flex items-center gap-1">
-                                    <AlertCircle className="w-3 h-3" /> Suspicious Clause
+                                    <AlertCircle className="w-3 h-3" /> {t.documents.suspiciousClause}
                                 </div>
                                 <p className="mb-2 opacity-90">{part.anomaly.issue}</p>
                                 <div className="bg-zinc-800 p-2 rounded-lg border border-zinc-700">
-                                    <strong className="text-emerald-400 block mb-1">Suggestion:</strong>
+                                    <strong className="text-emerald-400 block mb-1">{t.documents.suggestionLabel}</strong>
                                     {part.anomaly.suggestion}
                                 </div>
                                 <div className="absolute bottom-[-6px] left-1/2 -translate-x-1/2 w-3 h-3 bg-zinc-900 rotate-45 border-b border-r border-zinc-700"></div>
@@ -202,12 +211,12 @@ export default function DocumentsPage() {
                             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                                 <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                                     <File className="w-4 h-4 text-orange-500" />
-                                    Document Viewer
+                                    {t.documents.viewerTitle}
                                 </h3>
                                 <div className="flex items-center gap-2">
                                     <span className="text-xs px-2 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border border-rose-200 dark:border-rose-900 font-medium flex items-center gap-1">
                                         <AlertCircle className="w-3 h-3" />
-                                        {anomalies.length} Anomalies Detected
+                                        {anomalies.length} {t.documents.anomaliesDetected}
                                     </span>
                                     <button
                                         onClick={() => { setUploadState("idle"); setAnalyzedDoc(null); }}
@@ -266,7 +275,7 @@ export default function DocumentsPage() {
                                     <Sparkles className="w-12 h-12 text-orange-500 animate-pulse mx-auto" />
                                     <div className="space-y-1">
                                         <p className="font-medium text-slate-700 dark:text-slate-300">{t.documents.analyzing}</p>
-                                        <p className="text-xs text-slate-500">Scanning for legal anomalies...</p>
+                                        <p className="text-xs text-slate-500">{t.documents.scanningAnomalies}</p>
                                     </div>
                                 </div>
                             )}
@@ -274,12 +283,12 @@ export default function DocumentsPage() {
                             {uploadState === "error" && (
                                 <div className="space-y-4 animate-fade-in">
                                     <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
-                                    <p className="font-medium text-red-600 dark:text-red-400">Analysis Failed</p>
+                                    <p className="font-medium text-red-600 dark:text-red-400">{t.documents.analysisFailed}</p>
                                     <button
                                         onClick={() => setUploadState("idle")}
                                         className="px-4 py-2 text-sm text-slate-500 hover:text-slate-700 pointer-events-auto underline"
                                     >
-                                        Try Again
+                                        {t.documents.tryAgain}
                                     </button>
                                 </div>
                             )}
@@ -310,7 +319,7 @@ export default function DocumentsPage() {
                                         : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                                         }`}
                                 >
-                                    Analysis
+                                    {t.documents.tabAnalysis}
                                 </button>
                                 <button
                                     onClick={() => setActiveTab("chat")}
@@ -319,7 +328,7 @@ export default function DocumentsPage() {
                                         : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                                         }`}
                                 >
-                                    Chat & AI Search
+                                    {t.documents.tabChat}
                                 </button>
                             </div>
 
@@ -330,7 +339,7 @@ export default function DocumentsPage() {
                                         <div className="divide-y divide-slate-100 dark:divide-slate-800 animate-fade-in">
                                             {/* ... Existing Analysis Content ... */}
                                             <div className="p-4">
-                                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">File Name</span>
+                                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">{t.documents.fileName}</span>
                                                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={analyzedDoc.name}>
                                                     {analyzedDoc.name}
                                                 </p>
@@ -339,14 +348,14 @@ export default function DocumentsPage() {
                                             </div>
 
                                             <div className="p-4 bg-orange-50/50 dark:bg-orange-900/10">
-                                                <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider block mb-2">Summary</span>
+                                                <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider block mb-2">{t.documents.summary}</span>
                                                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                                                     {analyzedDoc.summary}
                                                 </p>
                                             </div>
 
                                             <div className="p-4">
-                                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Potential Risks</span>
+                                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">{t.documents.potentialRisks}</span>
                                                 <div className="space-y-2">
                                                     {analyzedDoc.charges.map((charge, i) => (
                                                         <div key={i} className="flex items-start gap-2 text-sm p-3 rounded-xl bg-rose-50 dark:bg-rose-900/10 text-rose-700 dark:text-rose-300 border border-rose-100 dark:border-rose-900/30">
@@ -354,7 +363,7 @@ export default function DocumentsPage() {
                                                             <span className="leading-snug">{charge}</span>
                                                         </div>
                                                     ))}
-                                                    {analyzedDoc.charges.length === 0 && <p className="text-sm text-muted-foreground">No high-level risks detected.</p>}
+                                                    {analyzedDoc.charges.length === 0 && <p className="text-sm text-muted-foreground">{t.documents.noRisks}</p>}
                                                 </div>
                                             </div>
                                             <div className="p-4">
@@ -376,7 +385,7 @@ export default function DocumentsPage() {
                                 {activeTab === "chat" && (
                                     <div className="absolute inset-0 flex flex-col animate-in slide-in-from-bottom-2 fade-in">
                                         <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-                                            {chatMessages.map((msg, i) => (
+                                            {visibleChatMessages.map((msg, i) => (
                                                 <div key={i} className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}>
                                                     <div className={`max-w-[90%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${msg.role === "user"
                                                         ? "bg-slate-900 text-white rounded-tr-none"
@@ -388,7 +397,7 @@ export default function DocumentsPage() {
                                                     {/* Citations */}
                                                     {msg.citations && msg.citations.length > 0 && (
                                                         <div className="mt-2 w-full max-w-[90%] space-y-2">
-                                                            <p className="text-[10px] uppercase font-bold text-slate-400 ml-1">Referenced Cases</p>
+                                                            <p className="text-[10px] uppercase font-bold text-slate-400 ml-1">{t.documents.referencedCases}</p>
                                                             {msg.citations.map((cit: any, j: number) => (
                                                                 <div key={j} className="bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 p-3 rounded-xl text-xs">
                                                                     <div className="font-bold text-amber-700 dark:text-amber-400 mb-1 flex items-center gap-1">
@@ -413,7 +422,7 @@ export default function DocumentsPage() {
                                             <div className="flex gap-2">
                                                 <input
                                                     className="flex-1 bg-slate-100 dark:bg-slate-800 border-none rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-orange-500/20 outline-none text-slate-900 dark:text-white placeholder:text-slate-400"
-                                                    placeholder="Ask relevant questions..."
+                                                    placeholder={t.documents.chatPlaceholder}
                                                     value={chatInput}
                                                     onChange={(e) => setChatInput(e.target.value)}
                                                     onKeyDown={(e) => e.key === "Enter" && handleChatSend()}

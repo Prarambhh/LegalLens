@@ -30,6 +30,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=3, max_length=2000, description="User's legal query")
     act_filter: Optional[str] = Field(None, description="Filter by act name (e.g., 'BNS', 'IPC')")
     top_k: int = Field(5, ge=1, le=10, description="Number of sections to retrieve")
+    language: str = Field("en", description="Response language code: en, hi, mr, ta")
     conversation_history: Optional[List[ChatMessage]] = Field(None, description="Previous messages for context")
 
 
@@ -80,7 +81,8 @@ async def chat(
         result = await rag_service.query(
             query=request.message,
             top_k=request.top_k,
-            act_filter=request.act_filter
+            act_filter=request.act_filter,
+            language=request.language
         )
         
         return ChatResponse(

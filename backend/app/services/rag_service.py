@@ -20,6 +20,31 @@ from app.services.statute_sources import named_ipc_section, section_source
 settings = get_settings()
 
 
+LANGUAGE_NAMES = {
+    "en": "English",
+    "hi": "Hindi (हिंदी)",
+    "mr": "Marathi (मराठी)",
+    "ta": "Tamil (தமிழ்)",
+    "te": "Telugu (తెలుగు)",
+    "bn": "Bengali (বাংলা)",
+    "gu": "Gujarati (ગુજરાતી)",
+}
+
+IRRELEVANT_MESSAGES = {
+    "en": "I'm sorry, but your query doesn't appear to be related to Indian law...",
+    "hi": "क्षमा करें, आपका प्रश्न भारतीय कानून से संबंधित नहीं प्रतीत होता है...",
+    "mr": "माफ करा, तुमचा प्रश्न भारतीय कायद्याशी संबंधित असल्याचे दिसत नाही...",
+    "ta": "மன்னிக்கவும், உங்கள் கேள்வி இந்திய சட்டத்துடன் தொடர்புடையதாகத் தெரியவில்லை...",
+}
+
+NO_RESULTS_MESSAGES = {
+    "en": "I couldn't find any relevant legal sections for your query. Please try rephrasing or using more specific legal terminology.",
+    "hi": "मुझे आपके प्रश्न के लिए कोई संबंधित कानूनी धारा नहीं मिली। कृपया प्रश्न को दूसरे शब्दों में लिखें या अधिक विशिष्ट कानूनी शब्दावली का उपयोग करें।",
+    "mr": "तुमच्या प्रश्नासाठी मला कोणतीही संबंधित कायदेशीर कलमे सापडली नाहीत. कृपया प्रश्न वेगळ्या शब्दांत मांडा किंवा अधिक अचूक कायदेशीर शब्द वापरा.",
+    "ta": "உங்கள் கேள்விக்கான தொடர்புடைய சட்டப் பிரிவுகளை என்னால் கண்டறிய முடியவில்லை. தயவுசெய்து வேறு வார்த்தைகளில் கேளுங்கள் அல்லது குறிப்பிட்ட சட்டச் சொற்களைப் பயன்படுத்துங்கள்.",
+}
+
+
 class QueryIntent(str, Enum):
     """Classification of user query intent."""
     RESEARCH = "research"        # General legal research
@@ -212,7 +237,8 @@ Content: {content}
         self,
         query: str,
         context: str,
-        intent: QueryIntent
+        intent: QueryIntent,
+        language: str = "en"
     ) -> str:
         """Generate answer using LLM with context."""
         # Customize prompt based on intent
@@ -236,6 +262,13 @@ Your task is to draft professional legal documents (Bail Applications, Affidavit
 
 CONTEXT FROM LEGAL SECTIONS (Use if relevant):
 {context}"""
+
+        lang_name = LANGUAGE_NAMES.get(language, "English")
+        if language != "en":
+            system_instruction += (
+                f"\n\nLANGUAGE REQUIREMENT: Write your entire response in {lang_name} using its native script. "
+                "Keep statutory citation markers like [1], [2] and standard section/act identifiers (e.g., BNS, BNSS, BSA, IPC, CrPC, IEA) clear and accurate."
+            )
 
         prompt = ChatPromptTemplate.from_messages([
             ("system", system_instruction),
@@ -314,7 +347,8 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         self,
         query: str,
         top_k: int = 15,
-        act_filter: Optional[str] = None
+        act_filter: Optional[str] = None,
+        language: str = "en"
     ) -> RAGResponse:
         """
         Main RAG pipeline entry point.
@@ -324,7 +358,7 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         if record.get("text"):
             title, content = record["title"], record["text"]
             context = f"[1] Indian Penal Code, section {number}. {title}\n{content}"
-            answer = await self.generate_answer(query, context, QueryIntent.RESEARCH)
+            answer = await self.generate_answer(query, context, QueryIntent.RESEARCH, language=language)
             return RAGResponse(answer, [Citation(1, "Indian Penal Code", number, title, content, url)],
                                QueryIntent.RESEARCH, True)
 
@@ -333,7 +367,7 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         
         if not is_relevant:
             return RAGResponse(
-                answer="I'm sorry, but your query doesn't appear to be related to Indian law...",
+                answer=IRRELEVANT_MESSAGES.get(language, IRRELEVANT_MESSAGES["en"]),
                 citations=[],
                 query_intent=QueryIntent.IRRELEVANT,
                 is_relevant=False
@@ -364,7 +398,7 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         
         if not results:
             return RAGResponse(
-                answer="I couldn't find any relevant legal sections for your query. Please try rephrasing or using more specific legal terminology.",
+                answer=NO_RESULTS_MESSAGES.get(language, NO_RESULTS_MESSAGES["en"]),
                 citations=[],
                 query_intent=intent,
                 is_relevant=True
@@ -380,7 +414,7 @@ CONTEXT FROM LEGAL SECTIONS (Use if relevant):
         
         # Step 4: Format context and generate answer
         context, citations = self._format_context(reranked_results)
-        answer = await self.generate_answer(query, context, intent)
+        answer = await self.generate_answer(query, context, intent, language=language)
         
         return RAGResponse(
             answer=answer,

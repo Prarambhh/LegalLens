@@ -47,6 +47,7 @@ export interface ChatRequest {
     message: string;
     act_filter?: string;
     top_k?: number;
+    language?: string;
 }
 
 export interface Citation {
